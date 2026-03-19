@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walking Zombie Style Game</title>
+
+<style>
+body {
+ margin:0;
+ overflow:hidden;
+ background:black;
+ font-family:Arial;
+ color:white;
+}
+
+canvas { display:block; }
+
+#ui {
+ position:absolute;
+ top:10px;
+ left:10px;
+}
+
+#healthBar {
+ width:150px;
+ height:15px;
+ background:red;
+}
+
+#health {
+ height:100%;
+ background:lime;
+ width:100%;
+}
+
+#gun {
+ position:absolute;
+ bottom:0;
+ left:50%;
+ transform:translateX(-50%);
+ font-size:60px;
+}
+
+#restart {
+ position:absolute;
+ top:50%;
+ left:50%;
+ transform:translate(-50%,-50%);
+ display:none;
+ padding:15px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+Score: <span id="score">0</span>
+<div id="healthBar"><div id="health">LOSER</div></div>
+</div>
+
+<div id="gun">🔱</div>
+<button id="restart">YOU ARE A LOSER D</button>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+ canvas.width = innerWidth;
+ canvas.height = innerHeight;
+}
+resize();
+addEventListener("resize", resize);
+
+let zombies = [];
+let bullets = [];
+let score = 0;
+let hp = 100;
+let gameOver = false;
+
+// spawn zombies (far to near effect)
+function spawnZombie(){
+ zombies.push({
+  x: Math.random()*canvas.width,
+  y: 0,
+  size: 20,
+  speed: 5+ Math.random()*2
+ });
+}
+setInterval(spawnZombie, 1200);
+
+// shoot
+function shoot(x,y){
+ bullets.push({x,y});
+}
+
+canvas.onclick = e => shoot(e.clientX, e.clientY);
+canvas.ontouchstart = e => {
+ let t = e.touches[0];
+ shoot(t.clientX, t.clientY);
+};
+
+// update
+function update(){
+ if(gameOver) return;
+
+ zombies.forEach((z,zi)=>{
+  z.y += z.speed;
+
+  // zombie reached player
+  if(z.y > canvas.height - 100){
+   hp -= 10;
+   document.getElementById("health").style.width = hp+"%";
+   zombies.splice(zi,1);
+
+   if(hp <= 0){
+    gameOver = true;
+    document.getElementById("restart").style.display = "block";
+   }
+  }
+
+  // bullet hit
+  bullets.forEach((b,bi)=>{
+   if(Math.abs(b.x - z.x) < z.size && Math.abs(b.y - z.y) < z.size){
+    zombies.splice(zi,1);
+    bullets.splice(bi,1);
+    score++;
+    document.getElementById("score").innerText = score;
+   }
+  });
+ });
+
+ bullets = [];
+}
+
+// draw
+function draw(){
+ ctx.fillStyle = "black";
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ // zombies
+ zombies.forEach(z=>{
+  ctx.fillStyle = "green";
+  ctx.fillRect(z.x, z.y, z.size, z.size);
+
+  // eyes
+  ctx.fillStyle = "red";
+  ctx.fillRect(z.x+5, z.y+5, 5, 5);
+  ctx.fillRect(z.x+12, z.y+5, 5, 5);
+ });
+
+ // crosshair
+ ctx.strokeStyle = "white";
+ ctx.beginPath();
+ ctx.moveTo(canvas.width/2 - 10, canvas.height/2);
+ ctx.lineTo(canvas.width/2 + 10, canvas.height/2);
+ ctx.moveTo(canvas.width/2, canvas.height/2 - 10);
+ ctx.lineTo(canvas.width/2, canvas.height/2 + 10);
+ ctx.stroke();
+}
+
+// loop
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+loop();
+
+// restart
+document.getElementById("restart").onclick = () => {
+ zombies = [];
+ score = 0;
+ hp = 100;
+ gameOver = false;
+ document.getElementById("score").innerText = 0;
+ document.getElementById("health").style.width = "100%";
+ document.getElementById("restart").style.display = "none";
+};
+</script>
+
+</body>
+</html>
